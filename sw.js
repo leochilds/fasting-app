@@ -113,30 +113,65 @@ async function syncFastData() {
   }
 }
 
-// Handle push notifications (for future enhancement)
+// Handle push notifications for milestones
 self.addEventListener('push', (event) => {
   if (!event.data) return;
 
+  let data;
+  try {
+    data = event.data.json();
+  } catch (e) {
+    data = { title: 'FastTrack', body: event.data.text() };
+  }
+
   const options = {
-    body: event.data.text(),
+    body: data.body || 'Milestone reached!',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-72.png',
     vibrate: [200, 100, 200],
+    tag: data.tag || 'milestone',
+    requireInteraction: false,
     actions: [
       {
         action: 'open',
-        title: 'Open App'
+        title: 'Open App',
+        icon: '/icons/icon-96.png'
       },
       {
-        action: 'close',
+        action: 'dismiss',
         title: 'Dismiss'
       }
-    ]
+    ],
+    data: data
   };
 
   event.waitUntil(
-    self.registration.showNotification('FastTrack', options)
+    self.registration.showNotification(data.title || 'FastTrack', options)
   );
+});
+
+// Handle milestone notifications from the app
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SHOW_MILESTONE_NOTIFICATION') {
+    const { milestone } = event.data;
+
+    const options = {
+      body: `${milestone.description}\n\nKeep going strong! 💪`,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-72.png',
+      vibrate: [200, 100, 200],
+      tag: 'milestone',
+      requireInteraction: false,
+      actions: [
+        {
+          action: 'open',
+          title: 'View Progress'
+        }
+      ]
+    };
+
+    self.registration.showNotification(`🎯 ${milestone.title}`, options);
+  }
 });
 
 // Handle notification clicks

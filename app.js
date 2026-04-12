@@ -3,16 +3,34 @@ class FastingTracker {
         this.currentFast = null;
         this.timer = null;
         this.deferredPrompt = null;
+        this.showTimeRemaining = false;
+        this.notifications = new NotificationManager();
+        this.achievements = new AchievementManager();
+        this.quotes = new QuoteManager();
+
+        // Fasting milestones with health benefits
+        this.milestones = [
+            { hours: 12, title: 'Ketosis Begins', description: 'Your body starts producing ketones for energy', icon: '🔥' },
+            { hours: 18, title: 'Fat Burning Mode', description: 'Increased fat oxidation and metabolic flexibility', icon: '⚡' },
+            { hours: 24, title: 'Autophagy Activation', description: 'Cellular cleanup and regeneration processes begin', icon: '🔄' },
+            { hours: 36, title: 'Deep Ketosis', description: 'Enhanced mental clarity and stable energy levels', icon: '🧠' },
+            { hours: 48, title: 'Growth Hormone Boost', description: 'Significant increase in growth hormone production', icon: '💪' },
+            { hours: 72, title: 'Immune System Reset', description: 'Stem cell regeneration and immune system renewal', icon: '🛡️' },
+            { hours: 96, title: 'Enhanced Autophagy', description: 'Peak cellular repair and regeneration', icon: '✨' },
+            { hours: 168, title: 'Complete System Reset', description: 'Maximum benefits of extended fasting achieved', icon: '👑' }
+        ];
 
         this.initializeElements();
         this.loadState();
         this.setupEventListeners();
         this.setupPWAPrompt();
         this.updateDisplay();
+        this.quotes.displayDailyQuote();
     }
 
     initializeElements() {
         this.elements = {
+            // Existing elements
             statusCard: document.getElementById('statusCard'),
             statusTitle: document.getElementById('statusTitle'),
             timer: document.getElementById('timer'),
@@ -26,11 +44,31 @@ class FastingTracker {
             historyList: document.getElementById('historyList'),
             installPrompt: document.getElementById('installPrompt'),
             installBtn: document.getElementById('installBtn'),
-            dismissBtn: document.getElementById('dismissBtn')
+            dismissBtn: document.getElementById('dismissBtn'),
+
+            // New elements
+            timerToggle: document.getElementById('timerToggle'),
+            progressCircle: document.getElementById('progressCircle'),
+            currentMilestone: document.getElementById('currentMilestone'),
+            milestoneText: document.getElementById('milestoneText'),
+            safetyWarning: document.getElementById('safetyWarning'),
+            warningMessage: document.getElementById('warningMessage'),
+            fastingReason: document.getElementById('fastingReason'),
+            savedReasons: document.getElementById('savedReasons'),
+            reasonText: document.getElementById('reasonText'),
+            currentWeight: document.getElementById('currentWeight'),
+            weightUnit: document.getElementById('weightUnit'),
+            recordWeightBtn: document.getElementById('recordWeightBtn'),
+            weightHistory: document.getElementById('weightHistory'),
+            achievementsGrid: document.getElementById('achievementsGrid'),
+            milestonesList: document.getElementById('milestonesList'),
+            quoteText: document.getElementById('quoteText'),
+            refreshQuote: document.getElementById('refreshQuote')
         };
     }
 
     setupEventListeners() {
+        // Existing event listeners
         this.elements.startBtn.addEventListener('click', () => this.startFast());
         this.elements.pauseBtn.addEventListener('click', () => this.pauseFast());
         this.elements.endBtn.addEventListener('click', () => this.endFast());
@@ -38,18 +76,30 @@ class FastingTracker {
         this.elements.installBtn.addEventListener('click', () => this.installApp());
         this.elements.dismissBtn.addEventListener('click', () => this.dismissInstallPrompt());
 
+        // New event listeners
+        this.elements.timerToggle.addEventListener('click', () => this.toggleTimerDisplay());
+        this.elements.recordWeightBtn.addEventListener('click', () => this.recordWeight());
+        this.elements.weightUnit.addEventListener('click', () => this.toggleWeightUnit());
+        this.elements.refreshQuote.addEventListener('click', () => this.quotes.refreshQuote());
+
+        // Quick goal buttons
+        document.querySelectorAll('.goal-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => this.setQuickGoal(parseInt(e.target.dataset.hours)));
+        });
+
+        // Fasting reason save
+        this.elements.fastingReason.addEventListener('blur', () => this.saveFastingReason());
+
         // Prevent app reload on pull-down
         document.addEventListener('touchstart', this.handleTouchStart.bind(this), { passive: false });
         document.addEventListener('touchmove', this.handleTouchMove.bind(this), { passive: false });
     }
 
     setupPWAPrompt() {
-        // PWA install prompt
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             this.deferredPrompt = e;
 
-            // Show install prompt after 30 seconds if not already installed
             setTimeout(() => {
                 if (!this.isInstalled()) {
                     this.showInstallPrompt();
@@ -63,44 +113,134 @@ class FastingTracker {
         });
     }
 
-    isInstalled() {
-        return window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    setQuickGoal(hours) {
+        this.elements.goalHours.value = hours;
+        this.updateGoal();
+        this.updateQuickGoalButtons();
+        this.showSafetyWarning(hours);
     }
 
-    showInstallPrompt() {
-        this.elements.installPrompt.style.display = 'block';
+    updateQuickGoalButtons() {
+        const currentGoal = parseInt(this.elements.goalHours.value);
+        document.querySelectorAll('.goal-btn').forEach(btn => {
+            btn.classList.remove('active', 'warning');
+            const btnHours = parseInt(btn.dataset.hours);
+            if (btnHours === currentGoal) {
+                btn.classList.add('active');
+            }
+            if (btnHours > 72) {
+                btn.classList.add('warning');
+            }
+        });
     }
 
-    hideInstallPrompt() {
-        this.elements.installPrompt.style.display = 'none';
+    showSafetyWarning(hours) {
+        const warningElement = this.elements.safetyWarning;
+        let message = '';
+
+        if (hours >= 168) { // 7 days
+            message = 'Extended fasts of 7+ days should only be done under direct medical supervision. Consider your experience level and health status.';
+            warningElement.style.display = 'block';
+        } else if (hours >= 72) { // 3 days
+            message = 'Fasts longer than 3 days require careful monitoring. Ensure adequate electrolyte balance and consider medical consultation.';
+            warningElement.style.display = 'block';
+        } else if (hours >= 48) { // 2 days
+            message = 'Listen to your body during extended fasts. Stop if you experience dizziness, severe fatigue, or other concerning symptoms.';
+            warningElement.style.display = 'block';
+        } else {
+            warningElement.style.display = 'none';
+            return;
+        }
+
+        this.elements.warningMessage.textContent = message;
     }
 
-    installApp() {
-        if (this.deferredPrompt) {
-            this.deferredPrompt.prompt();
-            this.deferredPrompt.userChoice.then((choiceResult) => {
-                if (choiceResult.outcome === 'accepted') {
-                    console.log('User accepted the install prompt');
-                }
-                this.deferredPrompt = null;
-                this.hideInstallPrompt();
-            });
+    toggleTimerDisplay() {
+        this.showTimeRemaining = !this.showTimeRemaining;
+        this.elements.timerToggle.textContent = this.showTimeRemaining ? 'Time Fasted' : 'Time Left';
+        this.elements.timerToggle.classList.toggle('active', this.showTimeRemaining);
+        this.updateDisplay();
+    }
+
+    toggleWeightUnit() {
+        const currentUnit = this.elements.weightUnit.textContent;
+        const newUnit = currentUnit === 'kg' ? 'lbs' : 'kg';
+        this.elements.weightUnit.textContent = newUnit;
+        localStorage.setItem('weightUnit', newUnit);
+        this.loadWeightHistory(); // Refresh display with new unit
+    }
+
+    recordWeight() {
+        const weight = parseFloat(this.elements.currentWeight.value);
+        const unit = this.elements.weightUnit.textContent;
+
+        if (!weight || weight <= 0) {
+            this.showToast('Please enter a valid weight', 'error');
+            return;
+        }
+
+        const weightRecord = {
+            weight,
+            unit,
+            date: new Date().toISOString(),
+            timestamp: Date.now()
+        };
+
+        let weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        weightHistory.unshift(weightRecord);
+        weightHistory = weightHistory.slice(0, 50); // Keep last 50 records
+
+        localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
+        this.elements.currentWeight.value = '';
+        this.loadWeightHistory();
+        this.showToast('Weight recorded successfully!', 'success');
+
+        if (navigator.vibrate) {
+            navigator.vibrate(100);
         }
     }
 
-    dismissInstallPrompt() {
-        this.hideInstallPrompt();
-        // Don't show again for 24 hours
-        localStorage.setItem('installPromptDismissed', Date.now().toString());
+    loadWeightHistory() {
+        const weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        const currentUnit = this.elements.weightUnit.textContent;
+
+        if (weightHistory.length === 0) {
+            this.elements.weightHistory.innerHTML = '<p class="empty-state">No weight records yet</p>';
+            return;
+        }
+
+        this.elements.weightHistory.innerHTML = weightHistory.slice(0, 10).map(record => {
+            let displayWeight = record.weight;
+
+            // Convert units if necessary
+            if (record.unit !== currentUnit) {
+                if (currentUnit === 'lbs' && record.unit === 'kg') {
+                    displayWeight = (record.weight * 2.20462).toFixed(1);
+                } else if (currentUnit === 'kg' && record.unit === 'lbs') {
+                    displayWeight = (record.weight / 2.20462).toFixed(1);
+                }
+            }
+
+            const date = new Date(record.date);
+            return `
+                <div class="weight-entry">
+                    <div class="weight-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                    <div class="weight-value">${displayWeight} ${currentUnit}</div>
+                </div>
+            `;
+        }).join('');
     }
 
-    handleTouchStart(e) {
-        this.touchStartY = e.touches[0].clientY;
-    }
-
-    handleTouchMove(e) {
-        if (this.touchStartY <= 10 && e.touches[0].clientY > this.touchStartY) {
-            e.preventDefault();
+    saveFastingReason() {
+        const reason = this.elements.fastingReason.value.trim();
+        if (reason) {
+            localStorage.setItem('fastingReason', reason);
+            this.elements.savedReasons.style.display = 'block';
+            this.elements.reasonText.textContent = reason;
+            this.elements.fastingReason.style.display = 'none';
+        } else {
+            this.elements.savedReasons.style.display = 'none';
+            this.elements.fastingReason.style.display = 'block';
         }
     }
 
@@ -112,18 +252,24 @@ class FastingTracker {
             startTime: now.getTime(),
             pausedTime: 0,
             goalHours: goalHours,
-            status: 'active'
+            status: 'active',
+            notifiedMilestones: []
         };
 
         this.saveState();
         this.startTimer();
         this.updateButtons();
         this.updateStatus();
+        this.notifications.requestPermission();
 
-        // Vibration feedback if available
         if (navigator.vibrate) {
             navigator.vibrate(100);
         }
+
+        // Show current milestone
+        this.elements.currentMilestone.style.display = 'block';
+        this.updateMilestones();
+        this.showToast('Fast started! Stay hydrated and listen to your body.', 'success');
     }
 
     pauseFast() {
@@ -160,6 +306,9 @@ class FastingTracker {
             const endTime = new Date().getTime();
             const totalDuration = endTime - this.currentFast.startTime - this.currentFast.pausedTime;
 
+            // Check achievements
+            this.achievements.checkAchievements(totalDuration, this.currentFast.goalHours);
+
             // Save to history
             this.saveFastToHistory(this.currentFast.startTime, endTime, totalDuration);
 
@@ -171,11 +320,14 @@ class FastingTracker {
             this.displayHistory();
             this.saveState();
 
+            // Hide milestone display
+            this.elements.currentMilestone.style.display = 'none';
+            this.updateMilestones();
+
             if (navigator.vibrate) {
                 navigator.vibrate([200, 100, 200, 100, 200]);
             }
 
-            // Show completion message
             this.showCompletionMessage(totalDuration);
         }
     }
@@ -184,29 +336,134 @@ class FastingTracker {
         const hours = Math.floor(duration / (1000 * 60 * 60));
         const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
 
-        // Temporarily update the status to show completion
         this.elements.statusTitle.textContent = 'Fast Completed! 🎉';
         this.elements.timerLabel.textContent = `You fasted for ${hours}h ${minutes}m`;
         this.elements.statusCard.className = 'status-card completed';
 
-        // Reset after 5 seconds
+        this.showToast(`Congratulations! You completed ${hours}h ${minutes}m of fasting!`, 'success');
+
         setTimeout(() => {
             this.updateStatus();
         }, 5000);
     }
 
-    startTimer() {
-        this.stopTimer(); // Clear any existing timer
-        this.timer = setInterval(() => {
-            this.updateDisplay();
-        }, 1000);
+    updateDisplay() {
+        if (this.currentFast) {
+            const elapsed = this.getCurrentElapsedTime();
+            const goalMilliseconds = this.currentFast.goalHours * 60 * 60 * 1000;
+
+            if (this.showTimeRemaining) {
+                const remaining = Math.max(0, goalMilliseconds - elapsed);
+                this.elements.timer.textContent = this.formatTime(remaining);
+            } else {
+                this.elements.timer.textContent = this.formatTime(elapsed);
+            }
+
+            this.updateProgress();
+            this.updateCircularProgress(elapsed, goalMilliseconds);
+            this.updateMilestones();
+            this.checkMilestoneNotifications(elapsed);
+        }
     }
 
-    stopTimer() {
-        if (this.timer) {
-            clearInterval(this.timer);
-            this.timer = null;
+    updateCircularProgress(elapsed, goal) {
+        const progressCircle = this.elements.progressCircle;
+        const radius = 88;
+        const circumference = 2 * Math.PI * radius;
+        const progress = Math.min(elapsed / goal, 1);
+        const offset = circumference - (progress * circumference);
+
+        progressCircle.style.strokeDashoffset = offset;
+
+        // Change color based on progress
+        if (progress >= 1) {
+            progressCircle.setAttribute('stroke', '#7c3aed'); // Purple when complete
+        } else if (progress >= 0.75) {
+            progressCircle.setAttribute('stroke', '#10b981'); // Green when close
+        } else {
+            progressCircle.setAttribute('stroke', '#2563eb'); // Blue default
         }
+    }
+
+    updateMilestones() {
+        const milestoneItems = document.querySelectorAll('.milestone-item');
+        const elapsed = this.currentFast ? this.getCurrentElapsedTime() : 0;
+        const elapsedHours = elapsed / (1000 * 60 * 60);
+
+        milestoneItems.forEach(item => {
+            const hours = parseInt(item.dataset.hours);
+            item.classList.remove('reached', 'current');
+
+            if (elapsedHours >= hours) {
+                item.classList.add('reached');
+            } else if (this.currentFast) {
+                // Find the next milestone
+                const nextMilestone = this.milestones.find(m => m.hours > elapsedHours);
+                if (nextMilestone && hours === nextMilestone.hours) {
+                    item.classList.add('current');
+
+                    // Update current milestone display
+                    this.elements.milestoneText.textContent = `Next: ${nextMilestone.title}`;
+                }
+            }
+        });
+
+        // If no current fast, clear milestone display
+        if (!this.currentFast) {
+            this.elements.milestoneText.textContent = 'Starting your journey';
+        }
+    }
+
+    checkMilestoneNotifications(elapsed) {
+        if (!this.currentFast) return;
+
+        const elapsedHours = elapsed / (1000 * 60 * 60);
+
+        this.milestones.forEach(milestone => {
+            if (elapsedHours >= milestone.hours &&
+                !this.currentFast.notifiedMilestones.includes(milestone.hours)) {
+
+                this.currentFast.notifiedMilestones.push(milestone.hours);
+                this.saveState();
+
+                this.notifications.showMilestone(milestone);
+                this.showToast(`Milestone reached: ${milestone.title}!`, 'success');
+            }
+        });
+    }
+
+    showToast(message, type = 'info') {
+        // Create toast notification
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+
+        // Style the toast
+        Object.assign(toast.style, {
+            position: 'fixed',
+            top: '20px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            background: type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6',
+            color: 'white',
+            padding: '12px 24px',
+            borderRadius: '8px',
+            fontSize: '14px',
+            fontWeight: '600',
+            zIndex: '10000',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            maxWidth: '90%',
+            textAlign: 'center',
+            animation: 'slideDown 0.3s ease'
+        });
+
+        document.body.appendChild(toast);
+
+        // Auto remove after 3 seconds
+        setTimeout(() => {
+            toast.style.animation = 'slideUp 0.3s ease';
+            setTimeout(() => document.body.removeChild(toast), 300);
+        }, 3000);
     }
 
     getCurrentElapsedTime() {
@@ -231,11 +488,17 @@ class FastingTracker {
         return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     }
 
-    updateDisplay() {
-        if (this.currentFast) {
-            const elapsed = this.getCurrentElapsedTime();
-            this.elements.timer.textContent = this.formatTime(elapsed);
-            this.updateProgress();
+    startTimer() {
+        this.stopTimer();
+        this.timer = setInterval(() => {
+            this.updateDisplay();
+        }, 1000);
+    }
+
+    stopTimer() {
+        if (this.timer) {
+            clearInterval(this.timer);
+            this.timer = null;
         }
     }
 
@@ -262,6 +525,8 @@ class FastingTracker {
             this.elements.startBtn.style.display = 'none';
             this.elements.pauseBtn.style.display = 'block';
             this.elements.endBtn.style.display = 'block';
+            this.elements.pauseBtn.textContent = 'Pause Fast';
+            this.elements.pauseBtn.onclick = () => this.pauseFast();
         } else if (this.currentFast.status === 'paused') {
             this.elements.startBtn.style.display = 'none';
             this.elements.pauseBtn.style.display = 'block';
@@ -284,8 +549,6 @@ class FastingTracker {
                 this.elements.statusTitle.textContent = 'Fasting in Progress 🌊';
                 this.elements.timerLabel.textContent = goalText;
                 this.elements.statusCard.className = 'status-card fasting';
-                this.elements.pauseBtn.textContent = 'Pause Fast';
-                this.elements.pauseBtn.onclick = () => this.pauseFast();
             } else if (this.currentFast.status === 'paused') {
                 this.elements.statusTitle.textContent = 'Fast Paused ⏸️';
                 this.elements.timerLabel.textContent = goalText + ' (Paused)';
@@ -295,12 +558,48 @@ class FastingTracker {
     }
 
     updateGoal() {
+        const goalHours = parseInt(this.elements.goalHours.value) || 24;
+        this.showSafetyWarning(goalHours);
+        this.updateQuickGoalButtons();
+
         if (this.currentFast) {
-            this.currentFast.goalHours = parseInt(this.elements.goalHours.value) || 24;
+            this.currentFast.goalHours = goalHours;
             this.saveState();
             this.updateProgress();
             this.updateStatus();
         }
+    }
+
+    // Save and load methods
+    saveState() {
+        localStorage.setItem('currentFast', JSON.stringify(this.currentFast));
+    }
+
+    loadState() {
+        const saved = localStorage.getItem('currentFast');
+        if (saved) {
+            this.currentFast = JSON.parse(saved);
+            if (this.currentFast && this.currentFast.status === 'active') {
+                this.startTimer();
+            }
+        }
+
+        // Load weight unit preference
+        const savedUnit = localStorage.getItem('weightUnit') || 'kg';
+        this.elements.weightUnit.textContent = savedUnit;
+
+        // Load fasting reason
+        const savedReason = localStorage.getItem('fastingReason');
+        if (savedReason) {
+            this.elements.reasonText.textContent = savedReason;
+            this.elements.savedReasons.style.display = 'block';
+            this.elements.fastingReason.style.display = 'none';
+        }
+
+        this.displayHistory();
+        this.loadWeightHistory();
+        this.achievements.loadAchievements();
+        this.updateQuickGoalButtons();
     }
 
     saveFastToHistory(startTime, endTime, duration) {
@@ -311,12 +610,12 @@ class FastingTracker {
             endTime,
             duration,
             goalHours: this.currentFast.goalHours,
-            date: new Date(startTime).toISOString()
+            date: new Date(startTime).toISOString(),
+            achievements: this.achievements.getUnlockedAchievements()
         };
 
-        history.unshift(fastRecord); // Add to beginning
-        history = history.slice(0, 20); // Keep last 20 fasts
-
+        history.unshift(fastRecord);
+        history = history.slice(0, 20);
         localStorage.setItem('fastHistory', JSON.stringify(history));
     }
 
@@ -333,45 +632,262 @@ class FastingTracker {
             const duration = this.formatTime(fast.duration);
             const goalHours = fast.goalHours || 24;
             const achievedHours = (fast.duration / (1000 * 60 * 60)).toFixed(1);
+            const goalMet = parseFloat(achievedHours) >= goalHours;
 
             return `
-                <div class="history-item">
+                <div class="history-item ${goalMet ? 'goal-met' : ''}">
                     <div class="history-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                    <div class="history-duration">${duration} (${achievedHours}h / ${goalHours}h goal)</div>
+                    <div class="history-duration">${duration} (${achievedHours}h / ${goalHours}h goal) ${goalMet ? '✅' : ''}</div>
                 </div>
             `;
         }).join('');
     }
 
-    saveState() {
-        localStorage.setItem('currentFast', JSON.stringify(this.currentFast));
+    // PWA methods remain the same
+    isInstalled() {
+        return window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
     }
 
-    loadState() {
-        const saved = localStorage.getItem('currentFast');
-        if (saved) {
-            this.currentFast = JSON.parse(saved);
-
-            // Resume timer if fast was active
-            if (this.currentFast && this.currentFast.status === 'active') {
-                this.startTimer();
-            }
-        }
-
-        // Load goal
-        const savedGoal = localStorage.getItem('defaultGoalHours');
-        if (savedGoal) {
-            this.elements.goalHours.value = savedGoal;
-        }
-
-        this.displayHistory();
+    showInstallPrompt() {
+        this.elements.installPrompt.style.display = 'block';
     }
 
-    // Save goal as default
-    saveDefaultGoal() {
-        localStorage.setItem('defaultGoalHours', this.elements.goalHours.value);
+    hideInstallPrompt() {
+        this.elements.installPrompt.style.display = 'none';
+    }
+
+    installApp() {
+        if (this.deferredPrompt) {
+            this.deferredPrompt.prompt();
+            this.deferredPrompt.userChoice.then((choiceResult) => {
+                this.deferredPrompt = null;
+                this.hideInstallPrompt();
+            });
+        }
+    }
+
+    dismissInstallPrompt() {
+        this.hideInstallPrompt();
+        localStorage.setItem('installPromptDismissed', Date.now().toString());
+    }
+
+    handleTouchStart(e) {
+        this.touchStartY = e.touches[0].clientY;
+    }
+
+    handleTouchMove(e) {
+        if (this.touchStartY <= 10 && e.touches[0].clientY > this.touchStartY) {
+            e.preventDefault();
+        }
     }
 }
+
+// Notification Manager
+class NotificationManager {
+    constructor() {
+        this.permission = 'default';
+    }
+
+    async requestPermission() {
+        if ('Notification' in window) {
+            this.permission = await Notification.requestPermission();
+        }
+    }
+
+    showMilestone(milestone) {
+        if (this.permission === 'granted') {
+            const notification = new Notification(`FastTrack - ${milestone.title}`, {
+                body: milestone.description,
+                icon: '/icons/icon-192.png',
+                badge: '/icons/icon-72.png',
+                tag: 'milestone',
+                requireInteraction: false,
+                silent: false
+            });
+
+            setTimeout(() => notification.close(), 5000);
+        }
+    }
+}
+
+// Achievement Manager
+class AchievementManager {
+    constructor() {
+        this.achievements = {
+            'first-fast': { title: 'First Fast', description: 'Complete your first fasting session', icon: '🌱', unlocked: false },
+            'day-warrior': { title: 'Day Warrior', description: 'Fast for 24 hours', icon: '⚡', unlocked: false },
+            'autophagy-master': { title: 'Autophagy Master', description: 'Reach 72 hours of fasting', icon: '🔥', unlocked: false },
+            'week-champion': { title: 'Week Champion', description: 'Complete a 7-day fast', icon: '👑', unlocked: false },
+            'goal-crusher': { title: 'Goal Crusher', description: 'Reach your fasting goal 5 times', icon: '🎯', unlocked: false },
+            'consistency-king': { title: 'Consistency King', description: 'Complete 10 fasting sessions', icon: '⭐', unlocked: false }
+        };
+    }
+
+    checkAchievements(duration, goalHours) {
+        const hours = duration / (1000 * 60 * 60);
+        const history = JSON.parse(localStorage.getItem('fastHistory')) || [];
+        const completedFasts = history.length;
+        const goalMeetCount = history.filter(f => (f.duration / (1000 * 60 * 60)) >= (f.goalHours || 24)).length;
+
+        // Check various achievements
+        if (!this.achievements['first-fast'].unlocked) {
+            this.unlockAchievement('first-fast');
+        }
+
+        if (hours >= 24 && !this.achievements['day-warrior'].unlocked) {
+            this.unlockAchievement('day-warrior');
+        }
+
+        if (hours >= 72 && !this.achievements['autophagy-master'].unlocked) {
+            this.unlockAchievement('autophagy-master');
+        }
+
+        if (hours >= 168 && !this.achievements['week-champion'].unlocked) {
+            this.unlockAchievement('week-champion');
+        }
+
+        if (goalMeetCount >= 5 && !this.achievements['goal-crusher'].unlocked) {
+            this.unlockAchievement('goal-crusher');
+        }
+
+        if (completedFasts >= 10 && !this.achievements['consistency-king'].unlocked) {
+            this.unlockAchievement('consistency-king');
+        }
+
+        this.saveAchievements();
+        this.displayAchievements();
+    }
+
+    unlockAchievement(achievementId) {
+        this.achievements[achievementId].unlocked = true;
+
+        // Visual feedback
+        const achievementElement = document.querySelector(`[data-achievement="${achievementId}"]`);
+        if (achievementElement) {
+            achievementElement.classList.remove('locked');
+            achievementElement.classList.add('unlocked');
+        }
+
+        // Show notification
+        const achievement = this.achievements[achievementId];
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(`Achievement Unlocked: ${achievement.title}`, {
+                body: achievement.description,
+                icon: '/icons/icon-192.png'
+            });
+        }
+
+        // Vibration feedback
+        if (navigator.vibrate) {
+            navigator.vibrate([100, 50, 100, 50, 200]);
+        }
+    }
+
+    displayAchievements() {
+        const grid = document.getElementById('achievementsGrid');
+        grid.innerHTML = Object.entries(this.achievements).map(([id, achievement]) => {
+            return `
+                <div class="achievement ${achievement.unlocked ? 'unlocked' : 'locked'}" data-achievement="${id}">
+                    <div class="achievement-icon">${achievement.icon}</div>
+                    <div class="achievement-info">
+                        <h4>${achievement.title}</h4>
+                        <p>${achievement.description}</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    loadAchievements() {
+        const saved = JSON.parse(localStorage.getItem('achievements')) || {};
+        Object.keys(saved).forEach(key => {
+            if (this.achievements[key]) {
+                this.achievements[key].unlocked = saved[key].unlocked;
+            }
+        });
+        this.displayAchievements();
+    }
+
+    saveAchievements() {
+        localStorage.setItem('achievements', JSON.stringify(this.achievements));
+    }
+
+    getUnlockedAchievements() {
+        return Object.entries(this.achievements)
+            .filter(([id, achievement]) => achievement.unlocked)
+            .map(([id, achievement]) => id);
+    }
+}
+
+// Quote Manager
+class QuoteManager {
+    constructor() {
+        this.quotes = [
+            "The groundwork for all happiness is good health. - Leigh Hunt",
+            "Take care of your body. It's the only place you have to live. - Jim Rohn",
+            "Health is a state of body. Wellness is a state of being. - J. Stanford",
+            "Your body is precious. It is our vehicle for awakening. - Buddha",
+            "He who conquers others is strong; he who conquers himself is mighty. - Lao Tzu",
+            "The doctor of the future will give no medicine, but will interest patients in the care of the human frame, in diet, and in the cause and prevention of disease. - Thomas Edison",
+            "Nothing will benefit human health and increase chances for survival of life on Earth as much as the evolution to a vegetarian diet. - Albert Einstein",
+            "Fasting is the greatest remedy-- the physician within. - Philippus Paracelsus",
+            "Everyone has a doctor in him; we just have to help him in his work. - Hippocrates",
+            "The best of all medicines is resting and fasting. - Benjamin Franklin",
+            "Humans live on one-quarter of what they eat; on the other three-quarters lives their doctor. - Egyptian pyramid inscription",
+            "I fast for greater physical and mental efficiency. - Plato",
+            "Instead of using medicine, rather fast a day. - Plutarch",
+            "Discipline is the bridge between goals and accomplishment. - Jim Rohn",
+            "Strength does not come from physical capacity. It comes from an indomitable will. - Mahatma Gandhi"
+        ];
+
+        this.currentQuoteIndex = this.getDailyQuoteIndex();
+    }
+
+    getDailyQuoteIndex() {
+        const today = new Date().toDateString();
+        const savedDate = localStorage.getItem('quoteDate');
+
+        if (savedDate !== today) {
+            const newIndex = Math.floor(Math.random() * this.quotes.length);
+            localStorage.setItem('quoteDate', today);
+            localStorage.setItem('quoteIndex', newIndex.toString());
+            return newIndex;
+        }
+
+        return parseInt(localStorage.getItem('quoteIndex')) || 0;
+    }
+
+    displayDailyQuote() {
+        const quoteElement = document.getElementById('quoteText');
+        if (quoteElement) {
+            quoteElement.textContent = this.quotes[this.currentQuoteIndex];
+        }
+    }
+
+    refreshQuote() {
+        this.currentQuoteIndex = Math.floor(Math.random() * this.quotes.length);
+        localStorage.setItem('quoteIndex', this.currentQuoteIndex.toString());
+        this.displayDailyQuote();
+    }
+}
+
+// CSS animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideDown {
+        from { transform: translate(-50%, -100%); opacity: 0; }
+        to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    @keyframes slideUp {
+        from { transform: translate(-50%, 0); opacity: 1; }
+        to { transform: translate(-50%, -100%); opacity: 0; }
+    }
+    .history-item.goal-met {
+        border-left-color: #10b981;
+        background: #f0fdf4;
+    }
+`;
+document.head.appendChild(style);
 
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
@@ -381,7 +897,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('goalHours').addEventListener('input', () => {
         clearTimeout(window.goalSaveTimeout);
         window.goalSaveTimeout = setTimeout(() => {
-            window.fastingTracker.saveDefaultGoal();
+            localStorage.setItem('defaultGoalHours', document.getElementById('goalHours').value);
         }, 2000);
     });
 });
@@ -393,14 +909,12 @@ document.addEventListener('visibilitychange', () => {
         isVisible = false;
     } else {
         isVisible = true;
-        // Refresh display when app becomes visible
         if (window.fastingTracker) {
             window.fastingTracker.updateDisplay();
         }
     }
 });
 
-// Handle app being brought back from background
 window.addEventListener('focus', () => {
     if (window.fastingTracker && !isVisible) {
         window.fastingTracker.updateDisplay();
