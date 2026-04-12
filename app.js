@@ -8,6 +8,10 @@ class FastingTracker {
         this.achievements = new AchievementManager();
         this.quotes = new QuoteManager();
 
+        // Constants for unit conversions
+        this.KG_TO_LBS = 2.20462;
+        this.LBS_TO_KG = 1 / 2.20462;
+
         // Fasting milestones with health benefits
         this.milestones = [
             { hours: 12, title: 'Ketosis Begins', description: 'Your body starts producing ketones for energy', icon: '🔥' },
@@ -63,7 +67,18 @@ class FastingTracker {
             achievementsGrid: document.getElementById('achievementsGrid'),
             milestonesList: document.getElementById('milestonesList'),
             quoteText: document.getElementById('quoteText'),
-            refreshQuote: document.getElementById('refreshQuote')
+            refreshQuote: document.getElementById('refreshQuote'),
+
+            // Milestone countdown elements
+            milestoneCountdown: document.getElementById('milestoneCountdown'),
+            countdownTimer: document.getElementById('countdownTimer'),
+            countdownMilestone: document.getElementById('countdownMilestone'),
+
+            // Weight graph elements
+            weightGraphContainer: document.getElementById('weightGraphContainer'),
+            weightChart: document.getElementById('weightChart'),
+            weightChange: document.getElementById('weightChange'),
+            weightTrend: document.getElementById('weightTrend')
         };
     }
 
@@ -234,7 +249,16 @@ class FastingTracker {
 
         if (weightHistory.length === 0) {
             this.elements.weightHistory.innerHTML = '<p class="empty-state">No weight records yet</p>';
+            this.elements.weightGraphContainer.style.display = 'none';
             return;
+        }
+
+        // Show weight graph if we have 2 or more entries
+        if (weightHistory.length >= 2) {
+            this.elements.weightGraphContainer.style.display = 'block';
+            this.updateWeightGraph(weightHistory, currentUnit);
+        } else {
+            this.elements.weightGraphContainer.style.display = 'none';
         }
 
         this.elements.weightHistory.innerHTML = weightHistory.slice(0, 10).map(record => {
@@ -243,9 +267,9 @@ class FastingTracker {
             // Convert units if necessary
             if (record.unit !== currentUnit) {
                 if (currentUnit === 'lbs' && record.unit === 'kg') {
-                    displayWeight = (record.weight * 2.20462).toFixed(1);
+                    displayWeight = (record.weight * this.KG_TO_LBS).toFixed(1);
                 } else if (currentUnit === 'kg' && record.unit === 'lbs') {
-                    displayWeight = (record.weight / 2.20462).toFixed(1);
+                    displayWeight = (record.weight * this.LBS_TO_KG).toFixed(1);
                 }
             }
 
@@ -257,6 +281,141 @@ class FastingTracker {
                 </div>
             `;
         }).join('');
+    }
+
+    updateWeightGraph(weightHistory, currentUnit) {
+        const canvas = this.elements.weightChart;
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size for high DPI displays
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+
+        // Clear canvas
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        // Prepare data (last 10 entries, newest first)
+        const data = weightHistory.slice(0, 10).reverse().map(record => {
+            let weight = record.weight;
+
+            // Convert units if necessary
+            if (record.unit !== currentUnit) {
+                if (currentUnit === 'lbs' && record.unit === 'kg') {
+                    weight = weight * this.KG_TO_LBS;
+                } else if (currentUnit === 'kg' && record.unit === 'lbs') {
+                    weight = weight * this.LBS_TO_KG;
+                }
+            }
+
+            return {
+                weight: weight,
+                date: new Date(record.date),
+                timestamp: record.timestamp
+            };
+        });
+
+        if (data.length < 2) return;
+
+        // Calculate bounds
+        const weights = data.map(d => d.weight);
+        const minWeight = Math.min(...weights);
+        const maxWeight = Math.max(...weights);
+        const weightRange = maxWeight - minWeight;
+        const padding = Math.max(weightRange * 0.1, 0.5); // At least 0.5 unit padding
+
+        const yMin = minWeight - padding;
+        const yMax = maxWeight + padding;
+
+        // Chart dimensions
+        const chartPadding = 30;
+        const chartWidth = rect.width - (chartPadding * 2);
+        const chartHeight = rect.height - (chartPadding * 2);
+
+        // Draw grid lines
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+
+        // Horizontal grid lines
+        for (let i = 0; i <= 4; i++) {
+            const y = chartPadding + (chartHeight * i / 4);
+            ctx.beginPath();
+            ctx.moveTo(chartPadding, y);
+            ctx.lineTo(chartPadding + chartWidth, y);
+            ctx.stroke();
+        }
+
+        // Draw the line chart
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        data.forEach((point, index) => {
+            const x = chartPadding + (chartWidth * index / (data.length - 1));
+            const y = chartPadding + chartHeight - ((point.weight - yMin) / (yMax - yMin) * chartHeight);
+
+            if (index === 0) {
+                ctx.moveTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        });
+        ctx.stroke();
+
+        // Draw data points
+        ctx.fillStyle = '#2563eb';
+        data.forEach((point, index) => {
+            const x = chartPadding + (chartWidth * index / (data.length - 1));
+            const y = chartPadding + chartHeight - ((point.weight - yMin) / (yMax - yMin) * chartHeight);
+
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, 2 * Math.PI);
+            ctx.fill();
+        });
+
+        // Update stats
+        const firstWeight = data[0].weight;
+        const lastWeight = data[data.length - 1].weight;
+        const change = lastWeight - firstWeight;
+
+        // Improved precision for small changes
+        const precision = Math.abs(change) < 1 ? 2 : 1;
+        this.elements.weightChange.textContent = `${change > 0 ? '+' : ''}${change.toFixed(precision)} ${currentUnit}`;
+
+        // Semantic coloring: weight loss is positive (green), weight gain is negative (red)
+        this.elements.weightChange.className = `stat-value ${change < 0 ? 'positive' : change > 0 ? 'negative' : 'neutral'}`;
+
+        // Calculate trend
+        const trend = this.calculateWeightTrend(data);
+        this.elements.weightTrend.textContent = trend.text;
+        this.elements.weightTrend.className = `stat-value ${trend.class}`;
+    }
+
+    calculateWeightTrend(data) {
+        if (data.length < 3) {
+            return { text: 'Stable', class: 'neutral' };
+        }
+
+        // Simple linear regression to find trend
+        const n = data.length;
+        const sumX = data.reduce((sum, _, i) => sum + i, 0);
+        const sumY = data.reduce((sum, d) => sum + d.weight, 0);
+        const sumXY = data.reduce((sum, d, i) => sum + (i * d.weight), 0);
+        const sumXX = data.reduce((sum, _, i) => sum + (i * i), 0);
+
+        const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+
+        if (Math.abs(slope) < 0.05) {
+            return { text: 'Stable', class: 'neutral' };
+        } else if (slope > 0) {
+            return { text: 'Increasing', class: 'negative' };  // Weight increasing = negative trend
+        } else {
+            return { text: 'Decreasing', class: 'positive' }; // Weight decreasing = positive trend
+        }
     }
 
     saveFastingReason() {
@@ -439,6 +598,32 @@ class FastingTracker {
         // If no current fast, clear milestone display
         if (!this.currentFast) {
             this.elements.milestoneText.textContent = 'Starting your journey';
+            this.elements.milestoneCountdown.style.display = 'none';
+        } else {
+            // Update countdown timer for next milestone
+            this.updateMilestoneCountdown(elapsedHours);
+        }
+    }
+
+    updateMilestoneCountdown(elapsedHours) {
+        // Find the next upcoming milestone
+        const nextMilestone = this.milestones.find(m => m.hours > elapsedHours);
+
+        if (nextMilestone) {
+            const hoursToNext = nextMilestone.hours - elapsedHours;
+            const millisecondsToNext = hoursToNext * 60 * 60 * 1000;
+
+            // Show countdown if it's within reasonable time (next 72 hours)
+            if (hoursToNext <= 72) {
+                this.elements.milestoneCountdown.style.display = 'block';
+                this.elements.countdownTimer.textContent = this.formatTime(millisecondsToNext);
+                this.elements.countdownMilestone.textContent = nextMilestone.title;
+            } else {
+                this.elements.milestoneCountdown.style.display = 'none';
+            }
+        } else {
+            // No more milestones
+            this.elements.milestoneCountdown.style.display = 'none';
         }
     }
 

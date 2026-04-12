@@ -57,6 +57,16 @@
                             <span class="milestone-icon">🎯</span>
                             <span class="milestone-text" id="milestoneText">Starting your journey</span>
                         </div>
+
+                        <!-- Next Milestone Countdown -->
+                        <div class="milestone-countdown" id="milestoneCountdown" style="display: none;">
+                            <div class="countdown-header">
+                                <span class="countdown-icon">⏳</span>
+                                <span class="countdown-label">Next milestone in:</span>
+                            </div>
+                            <div class="countdown-timer" id="countdownTimer">00:00:00</div>
+                            <div class="countdown-milestone" id="countdownMilestone">Ketosis Begins</div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -128,6 +138,24 @@
                     </div>
                     <button class="btn btn-secondary" id="recordWeightBtn">Record Weight</button>
                 </div>
+                <!-- Weight Progress Graph -->
+                <div class="weight-graph-container" id="weightGraphContainer" style="display: none;">
+                    <h4>Progress Chart</h4>
+                    <div class="weight-graph" id="weightGraph">
+                        <canvas id="weightChart" width="300" height="150"></canvas>
+                        <div class="graph-stats" id="graphStats">
+                            <div class="stat-item">
+                                <span class="stat-label">Change:</span>
+                                <span class="stat-value" id="weightChange">—</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Trend:</span>
+                                <span class="stat-value" id="weightTrend">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="weight-history" id="weightHistory">
                     <p class="empty-state">No weight records yet</p>
                 </div>
