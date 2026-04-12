@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Track your extended water fasting journey with this simple, offline-capable app">
+
+    <title>FastTrack - Water Fasting Tracker</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌊 FastTrack</h1>
+            <p class="subtitle">Extended Water Fasting Tracker</p>
+        </header>
+
+        <main>
+            <!-- Current Fast Status -->
+            <section class="fast-status" id="fastStatus">
+                <div class="status-card" id="statusCard">
+                    <div class="status-icon">⏰</div>
+                    <h2 id="statusTitle">Start Your Fast</h2>
+                    <div class="timer" id="timer">00:00:00</div>
+                    <p class="timer-label" id="timerLabel">Click to begin fasting</p>
+                </div>
+            </section>
+
+            <!-- Controls -->
+            <section class="controls">
+                <button class="btn btn-primary" id="startBtn">Start Fast</button>
+                <button class="btn btn-secondary" id="pauseBtn" style="display: none;">Pause Fast</button>
+                <button class="btn btn-danger" id="endBtn" style="display: none;">End Fast</button>
+            </section>
+
+            <!-- Fast Goal -->
+            <section class="goal-section">
+                <h3>Fast Goal</h3>
+                <div class="goal-inputs">
+                    <input type="number" id="goalHours" placeholder="Hours" min="1" max="168" value="24">
+                    <span class="goal-label">hours</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                    <span class="progress-text" id="progressText">0%</span>
+                </div>
+            </section>
+
+            <!-- Fast History -->
+            <section class="history-section">
+                <h3>Fast History</h3>
+                <div class="history-list" id="historyList">
+                    <p class="empty-state">No fasts recorded yet</p>
+                </div>
+            </section>
+
+            <!-- Tips -->
+            <section class="tips-section">
+                <h3>💡 Fasting Tips</h3>
+                <div class="tip-card">
+                    <p><strong>Stay Hydrated:</strong> Drink plenty of water throughout your fast. Add a pinch of salt for electrolytes.</p>
+                </div>
+                <div class="tip-card">
+                    <p><strong>Listen to Your Body:</strong> If you feel unwell, consider breaking your fast and consulting a healthcare provider.</p>
+                </div>
+                <div class="tip-card">
+                    <p><strong>Keep Busy:</strong> Engage in light activities, meditation, or reading to keep your mind occupied.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>⚠️ Consult your healthcare provider before extended fasting</p>
+        </footer>
+    </div>
+
+    <!-- Install prompt -->
+    <div class="install-prompt" id="installPrompt" style="display: none;">
+        <div class="install-content">
+            <h3>Install FastTrack</h3>
+            <p>Add this app to your home screen for quick access!</p>
+            <div class="install-actions">
+                <button class="btn btn-primary" id="installBtn">Install</button>
+                <button class="btn btn-secondary" id="dismissBtn">Later</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(error => console.log('SW registration failed'));
+            });
+        }
+    </script>
+</body>
+</html>

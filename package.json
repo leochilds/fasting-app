@@ -1,0 +1,35 @@
+{
+  "name": "fasttrack-fasting-app",
+  "version": "1.0.0",
+  "description": "A Progressive Web App for tracking extended water fasting",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "python -m http.server 8000",
+    "generate-icons": "node generate-icons.js",
+    "build": "echo 'No build step required - static files'",
+    "test": "echo 'Tests would go here'"
+  },
+  "keywords": [
+    "fasting",
+    "health",
+    "pwa",
+    "progressive-web-app",
+    "water-fasting",
+    "tracker",
+    "mobile-first",
+    "offline"
+  ],
+  "author": "Leo Childs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leochilds/fasting-app.git"
+  },
+  "homepage": "https://leochilds.github.io/fasting-app",
+  "bugs": {
+    "url": "https://github.com/leochilds/fasting-app/issues"
+  },
+  "devDependencies": {},
+  "dependencies": {}
+}
