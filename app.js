@@ -70,7 +70,17 @@ class FastingTracker {
     setupEventListeners() {
         // Existing event listeners
         this.elements.startBtn.addEventListener('click', () => this.startFast());
-        this.elements.pauseBtn.addEventListener('click', () => this.pauseFast());
+
+        // Dynamic pause/resume button handler
+        this.elements.pauseBtn.addEventListener('click', () => {
+            const action = this.elements.pauseBtn.getAttribute('data-action');
+            if (action === 'pause') {
+                this.pauseFast();
+            } else if (action === 'resume') {
+                this.resumeFast();
+            }
+        });
+
         this.elements.endBtn.addEventListener('click', () => this.endFast());
         this.elements.goalHours.addEventListener('input', () => this.updateGoal());
         this.elements.installBtn.addEventListener('click', () => this.installApp());
@@ -186,11 +196,23 @@ class FastingTracker {
             timestamp: Date.now()
         };
 
-        let weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        let weightHistory = [];
+        try {
+            weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        } catch (error) {
+            console.warn('Error loading weight history for update:', error);
+        }
+
         weightHistory.unshift(weightRecord);
         weightHistory = weightHistory.slice(0, 50); // Keep last 50 records
 
-        localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
+        try {
+            localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
+        } catch (error) {
+            console.error('Error saving weight history:', error);
+            this.showToast('Error saving weight record', 'error');
+            return;
+        }
         this.elements.currentWeight.value = '';
         this.loadWeightHistory();
         this.showToast('Weight recorded successfully!', 'success');
@@ -201,7 +223,13 @@ class FastingTracker {
     }
 
     loadWeightHistory() {
-        const weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        let weightHistory = [];
+        try {
+            weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+        } catch (error) {
+            console.warn('Error loading weight history:', error);
+        }
+
         const currentUnit = this.elements.weightUnit.textContent;
 
         if (weightHistory.length === 0) {
@@ -438,31 +466,16 @@ class FastingTracker {
         toast.className = `toast toast-${type}`;
         toast.textContent = message;
 
-        // Style the toast
-        Object.assign(toast.style, {
-            position: 'fixed',
-            top: '20px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6',
-            color: 'white',
-            padding: '12px 24px',
-            borderRadius: '8px',
-            fontSize: '14px',
-            fontWeight: '600',
-            zIndex: '10000',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-            maxWidth: '90%',
-            textAlign: 'center',
-            animation: 'slideDown 0.3s ease'
-        });
-
         document.body.appendChild(toast);
 
         // Auto remove after 3 seconds
         setTimeout(() => {
             toast.style.animation = 'slideUp 0.3s ease';
-            setTimeout(() => document.body.removeChild(toast), 300);
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    document.body.removeChild(toast);
+                }
+            }, 300);
         }, 3000);
     }
 
@@ -521,18 +534,21 @@ class FastingTracker {
             this.elements.startBtn.style.display = 'block';
             this.elements.pauseBtn.style.display = 'none';
             this.elements.endBtn.style.display = 'none';
+            this.elements.pauseBtn.textContent = 'Pause Fast';
         } else if (this.currentFast.status === 'active') {
             this.elements.startBtn.style.display = 'none';
             this.elements.pauseBtn.style.display = 'block';
             this.elements.endBtn.style.display = 'block';
             this.elements.pauseBtn.textContent = 'Pause Fast';
-            this.elements.pauseBtn.onclick = () => this.pauseFast();
+            // Remove onclick to prevent conflicts - use addEventListener instead
+            this.elements.pauseBtn.setAttribute('data-action', 'pause');
         } else if (this.currentFast.status === 'paused') {
             this.elements.startBtn.style.display = 'none';
             this.elements.pauseBtn.style.display = 'block';
             this.elements.pauseBtn.textContent = 'Resume Fast';
-            this.elements.pauseBtn.onclick = () => this.resumeFast();
             this.elements.endBtn.style.display = 'block';
+            // Set data attribute for action type
+            this.elements.pauseBtn.setAttribute('data-action', 'resume');
         }
     }
 
@@ -576,30 +592,47 @@ class FastingTracker {
     }
 
     loadState() {
-        const saved = localStorage.getItem('currentFast');
-        if (saved) {
-            this.currentFast = JSON.parse(saved);
-            if (this.currentFast && this.currentFast.status === 'active') {
-                this.startTimer();
+        try {
+            const saved = localStorage.getItem('currentFast');
+            if (saved) {
+                this.currentFast = JSON.parse(saved);
+                if (this.currentFast && this.currentFast.status === 'active') {
+                    this.startTimer();
+                }
+
+                // Ensure UI is synchronized with loaded state
+                this.updateButtons();
+                this.updateStatus();
+                if (this.currentFast) {
+                    this.elements.currentMilestone.style.display = 'block';
+                    this.updateMilestones();
+                }
             }
+        } catch (error) {
+            console.warn('Error loading fast state from localStorage:', error);
+            this.currentFast = null;
         }
 
-        // Load weight unit preference
-        const savedUnit = localStorage.getItem('weightUnit') || 'kg';
-        this.elements.weightUnit.textContent = savedUnit;
+        try {
+            // Load weight unit preference
+            const savedUnit = localStorage.getItem('weightUnit') || 'kg';
+            this.elements.weightUnit.textContent = savedUnit;
 
-        // Load fasting reason
-        const savedReason = localStorage.getItem('fastingReason');
-        if (savedReason) {
-            this.elements.reasonText.textContent = savedReason;
-            this.elements.savedReasons.style.display = 'block';
-            this.elements.fastingReason.style.display = 'none';
+            // Load fasting reason
+            const savedReason = localStorage.getItem('fastingReason');
+            if (savedReason) {
+                this.elements.reasonText.textContent = savedReason;
+                this.elements.savedReasons.style.display = 'block';
+                this.elements.fastingReason.style.display = 'none';
+            }
+
+            this.displayHistory();
+            this.loadWeightHistory();
+            this.achievements.loadAchievements();
+            this.updateQuickGoalButtons();
+        } catch (error) {
+            console.warn('Error loading app state:', error);
         }
-
-        this.displayHistory();
-        this.loadWeightHistory();
-        this.achievements.loadAchievements();
-        this.updateQuickGoalButtons();
     }
 
     saveFastToHistory(startTime, endTime, duration) {
@@ -620,7 +653,12 @@ class FastingTracker {
     }
 
     displayHistory() {
-        const history = JSON.parse(localStorage.getItem('fastHistory')) || [];
+        let history = [];
+        try {
+            history = JSON.parse(localStorage.getItem('fastHistory')) || [];
+        } catch (error) {
+            console.warn('Error loading fast history:', error);
+        }
 
         if (history.length === 0) {
             this.elements.historyList.innerHTML = '<p class="empty-state">No fasts recorded yet</p>';
@@ -696,16 +734,29 @@ class NotificationManager {
 
     showMilestone(milestone) {
         if (this.permission === 'granted') {
-            const notification = new Notification(`FastTrack - ${milestone.title}`, {
-                body: milestone.description,
-                icon: '/icons/icon-192.png',
-                badge: '/icons/icon-72.png',
-                tag: 'milestone',
-                requireInteraction: false,
-                silent: false
-            });
+            try {
+                // Send to service worker for better PWA compatibility
+                if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.controller.postMessage({
+                        type: 'SHOW_MILESTONE_NOTIFICATION',
+                        milestone: milestone
+                    });
+                } else {
+                    // Fallback to direct notification
+                    const notification = new Notification(`FastTrack - ${milestone.title}`, {
+                        body: milestone.description,
+                        icon: '/icons/icon-192.png',
+                        badge: '/icons/icon-72.png',
+                        tag: 'milestone',
+                        requireInteraction: false,
+                        silent: false
+                    });
 
-            setTimeout(() => notification.close(), 5000);
+                    setTimeout(() => notification.close(), 5000);
+                }
+            } catch (error) {
+                console.warn('Error showing notification:', error);
+            }
         }
     }
 }
@@ -799,13 +850,18 @@ class AchievementManager {
     }
 
     loadAchievements() {
-        const saved = JSON.parse(localStorage.getItem('achievements')) || {};
-        Object.keys(saved).forEach(key => {
-            if (this.achievements[key]) {
-                this.achievements[key].unlocked = saved[key].unlocked;
-            }
-        });
-        this.displayAchievements();
+        try {
+            const saved = JSON.parse(localStorage.getItem('achievements')) || {};
+            Object.keys(saved).forEach(key => {
+                if (this.achievements[key]) {
+                    this.achievements[key].unlocked = saved[key].unlocked;
+                }
+            });
+            this.displayAchievements();
+        } catch (error) {
+            console.warn('Error loading achievements:', error);
+            this.displayAchievements();
+        }
     }
 
     saveAchievements() {
@@ -871,23 +927,7 @@ class QuoteManager {
     }
 }
 
-// CSS animations
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideDown {
-        from { transform: translate(-50%, -100%); opacity: 0; }
-        to { transform: translate(-50%, 0); opacity: 1; }
-    }
-    @keyframes slideUp {
-        from { transform: translate(-50%, 0); opacity: 1; }
-        to { transform: translate(-50%, -100%); opacity: 0; }
-    }
-    .history-item.goal-met {
-        border-left-color: #10b981;
-        background: #f0fdf4;
-    }
-`;
-document.head.appendChild(style);
+// CSS animations and styles are now in styles.css
 
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
