@@ -1,0 +1,20 @@
+<svg width="144" height="144" viewBox="0 0 144 144" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+      </linearGradient>
+    </defs>
+    <rect width="144" height="144" fill="url(#grad1)" rx="14.4"/>
+
+    <!-- Water drop -->
+    <path d="M72 28.8 C61.92 43.199999999999996, 50.4 57.6, 50.4 73.44 C50.4 90.72, 60.48 100.8, 72 100.8 C83.52 100.8, 93.60000000000001 90.72, 93.60000000000001 73.44 C93.60000000000001 57.6, 82.08 43.199999999999996, 72 28.8 Z" fill="white" opacity="0.9"/>
+
+    <!-- Timer circle -->
+    <circle cx="72" cy="73.44" r="23.04" fill="none" stroke="white" stroke-width="2.3040000000000003" opacity="0.7"/>
+    <line x1="72" y1="73.44" x2="72" y2="56.160000000000004" stroke="white" stroke-width="1.728" stroke-linecap="round" opacity="0.7"/>
+    <line x1="72" y1="73.44" x2="84.96" y2="73.44" stroke="white" stroke-width="1.1520000000000001" stroke-linecap="round" opacity="0.7"/>
+
+    <!-- Bottom accent -->
+    <circle cx="72" cy="109.44" r="2.3040000000000003" fill="white" opacity="0.6"/>
+  </svg>
