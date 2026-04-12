@@ -32,8 +32,32 @@
                 <div class="status-card" id="statusCard">
                     <div class="status-icon">⏰</div>
                     <h2 id="statusTitle">Start Your Fast</h2>
-                    <div class="timer" id="timer">00:00:00</div>
+
+                    <!-- Enhanced Timer Display -->
+                    <div class="timer-container">
+                        <div class="circular-timer" id="circularTimer">
+                            <svg class="progress-ring" width="200" height="200">
+                                <circle class="progress-ring-circle" stroke="#e2e8f0" stroke-width="8" fill="transparent" r="88" cx="100" cy="100"/>
+                                <circle class="progress-ring-circle-fill" stroke="#10b981" stroke-width="8" fill="transparent" r="88" cx="100" cy="100" id="progressCircle"/>
+                            </svg>
+                            <div class="timer-content">
+                                <div class="timer" id="timer">00:00:00</div>
+                                <div class="timer-toggle">
+                                    <button class="toggle-btn" id="timerToggle">Time Left</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <p class="timer-label" id="timerLabel">Click to begin fasting</p>
+
+                    <!-- Current Milestone -->
+                    <div class="current-milestone" id="currentMilestone" style="display: none;">
+                        <div class="milestone-badge">
+                            <span class="milestone-icon">🎯</span>
+                            <span class="milestone-text" id="milestoneText">Starting your journey</span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -47,13 +71,151 @@
             <!-- Fast Goal -->
             <section class="goal-section">
                 <h3>Fast Goal</h3>
-                <div class="goal-inputs">
-                    <input type="number" id="goalHours" placeholder="Hours" min="1" max="168" value="24">
-                    <span class="goal-label">hours</span>
+
+                <!-- Quick Goal Selection -->
+                <div class="quick-goals">
+                    <button class="goal-btn" data-hours="18">18h</button>
+                    <button class="goal-btn" data-hours="23">23h</button>
+                    <button class="goal-btn active" data-hours="24">1 day</button>
+                    <button class="goal-btn" data-hours="36">36h</button>
+                    <button class="goal-btn" data-hours="72">3 days</button>
+                    <button class="goal-btn" data-hours="168">7 days</button>
+                    <button class="goal-btn" data-hours="336">14 days</button>
                 </div>
+
+                <!-- Custom Goal Input -->
+                <div class="goal-inputs">
+                    <input type="number" id="goalHours" placeholder="Hours" min="1" max="336" value="24">
+                    <span class="goal-label">hours (custom)</span>
+                </div>
+
+                <!-- Safety Warning for Extended Fasts -->
+                <div class="safety-warning" id="safetyWarning" style="display: none;">
+                    <div class="warning-content">
+                        <span class="warning-icon">⚠️</span>
+                        <div class="warning-text">
+                            <strong>Extended Fast Warning</strong>
+                            <p id="warningMessage">Fasts longer than 3 days require medical supervision. Consider consulting your healthcare provider.</p>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="progress-bar">
                     <div class="progress-fill" id="progressFill"></div>
                     <span class="progress-text" id="progressText">0%</span>
+                </div>
+            </section>
+
+            <!-- Fasting Reasons -->
+            <section class="reasons-section">
+                <h3>Why I'm Fasting</h3>
+                <textarea id="fastingReason" placeholder="Record your reasons for fasting to stay motivated during difficult moments..." rows="3"></textarea>
+                <div class="saved-reasons" id="savedReasons" style="display: none;">
+                    <p class="reason-text" id="reasonText"></p>
+                </div>
+            </section>
+
+            <!-- Weight Tracking -->
+            <section class="weight-section">
+                <h3>Weight Tracking</h3>
+                <div class="weight-inputs">
+                    <div class="weight-input-group">
+                        <label for="currentWeight">Current Weight</label>
+                        <div class="input-with-unit">
+                            <input type="number" id="currentWeight" placeholder="70.0" step="0.1" min="0">
+                            <span class="unit-toggle" id="weightUnit">kg</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" id="recordWeightBtn">Record Weight</button>
+                </div>
+                <div class="weight-history" id="weightHistory">
+                    <p class="empty-state">No weight records yet</p>
+                </div>
+            </section>
+
+            <!-- Achievements -->
+            <section class="achievements-section">
+                <h3>🏆 Achievements</h3>
+                <div class="achievements-grid" id="achievementsGrid">
+                    <div class="achievement locked" data-achievement="first-fast">
+                        <div class="achievement-icon">🌱</div>
+                        <div class="achievement-info">
+                            <h4>First Fast</h4>
+                            <p>Complete your first fasting session</p>
+                        </div>
+                    </div>
+                    <div class="achievement locked" data-achievement="day-warrior">
+                        <div class="achievement-icon">⚡</div>
+                        <div class="achievement-info">
+                            <h4>Day Warrior</h4>
+                            <p>Fast for 24 hours</p>
+                        </div>
+                    </div>
+                    <div class="achievement locked" data-achievement="autophagy-master">
+                        <div class="achievement-icon">🔥</div>
+                        <div class="achievement-info">
+                            <h4>Autophagy Master</h4>
+                            <p>Reach 72 hours of fasting</p>
+                        </div>
+                    </div>
+                    <div class="achievement locked" data-achievement="week-champion">
+                        <div class="achievement-icon">👑</div>
+                        <div class="achievement-info">
+                            <h4>Week Champion</h4>
+                            <p>Complete a 7-day fast</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Fasting Milestones -->
+            <section class="milestones-section">
+                <h3>🎯 Fasting Milestones & Benefits</h3>
+                <div class="milestones-list" id="milestonesList">
+                    <div class="milestone-item" data-hours="12">
+                        <div class="milestone-time">12 Hours</div>
+                        <div class="milestone-benefit">
+                            <strong>Ketosis Begins</strong>
+                            <p>Your body starts producing ketones for energy</p>
+                        </div>
+                    </div>
+                    <div class="milestone-item" data-hours="18">
+                        <div class="milestone-time">18 Hours</div>
+                        <div class="milestone-benefit">
+                            <strong>Fat Burning Mode</strong>
+                            <p>Increased fat oxidation and metabolic flexibility</p>
+                        </div>
+                    </div>
+                    <div class="milestone-item" data-hours="24">
+                        <div class="milestone-time">24 Hours</div>
+                        <div class="milestone-benefit">
+                            <strong>Autophagy Activation</strong>
+                            <p>Cellular cleanup and regeneration processes begin</p>
+                        </div>
+                    </div>
+                    <div class="milestone-item" data-hours="48">
+                        <div class="milestone-time">48 Hours</div>
+                        <div class="milestone-benefit">
+                            <strong>Growth Hormone Boost</strong>
+                            <p>Significant increase in growth hormone production</p>
+                        </div>
+                    </div>
+                    <div class="milestone-item" data-hours="72">
+                        <div class="milestone-time">72 Hours</div>
+                        <div class="milestone-benefit">
+                            <strong>Immune System Reset</strong>
+                            <p>Stem cell regeneration and immune system renewal</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Motivational Quote -->
+            <section class="motivation-section">
+                <h3>💪 Daily Motivation</h3>
+                <div class="quote-card" id="quoteCard">
+                    <div class="quote-text" id="quoteText">"The groundwork for all happiness is good health." - Leigh Hunt</div>
+                    <button class="refresh-quote" id="refreshQuote">↻</button>
                 </div>
             </section>
 

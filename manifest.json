@@ -11,6 +11,7 @@
   "lang": "en",
   "dir": "ltr",
   "categories": ["health", "fitness", "lifestyle"],
+  "permissions": ["notifications"],
   "screenshots": [
     {
       "src": "icons/screenshot-mobile.png",
