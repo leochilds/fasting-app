@@ -8,6 +8,10 @@ class FastingTracker {
         this.achievements = new AchievementManager();
         this.quotes = new QuoteManager();
 
+        // Constants for unit conversions
+        this.KG_TO_LBS = 2.20462;
+        this.LBS_TO_KG = 1 / 2.20462;
+
         // Fasting milestones with health benefits
         this.milestones = [
             { hours: 12, title: 'Ketosis Begins', description: 'Your body starts producing ketones for energy', icon: '🔥' },
@@ -263,9 +267,9 @@ class FastingTracker {
             // Convert units if necessary
             if (record.unit !== currentUnit) {
                 if (currentUnit === 'lbs' && record.unit === 'kg') {
-                    displayWeight = (record.weight * 2.20462).toFixed(1);
+                    displayWeight = (record.weight * this.KG_TO_LBS).toFixed(1);
                 } else if (currentUnit === 'kg' && record.unit === 'lbs') {
-                    displayWeight = (record.weight / 2.20462).toFixed(1);
+                    displayWeight = (record.weight * this.LBS_TO_KG).toFixed(1);
                 }
             }
 
@@ -300,9 +304,9 @@ class FastingTracker {
             // Convert units if necessary
             if (record.unit !== currentUnit) {
                 if (currentUnit === 'lbs' && record.unit === 'kg') {
-                    weight = weight * 2.20462;
+                    weight = weight * this.KG_TO_LBS;
                 } else if (currentUnit === 'kg' && record.unit === 'lbs') {
-                    weight = weight / 2.20462;
+                    weight = weight * this.LBS_TO_KG;
                 }
             }
 
@@ -378,8 +382,12 @@ class FastingTracker {
         const lastWeight = data[data.length - 1].weight;
         const change = lastWeight - firstWeight;
 
-        this.elements.weightChange.textContent = `${change > 0 ? '+' : ''}${change.toFixed(1)} ${currentUnit}`;
-        this.elements.weightChange.className = `stat-value ${change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral'}`;
+        // Improved precision for small changes
+        const precision = Math.abs(change) < 1 ? 2 : 1;
+        this.elements.weightChange.textContent = `${change > 0 ? '+' : ''}${change.toFixed(precision)} ${currentUnit}`;
+
+        // Semantic coloring: weight loss is positive (green), weight gain is negative (red)
+        this.elements.weightChange.className = `stat-value ${change < 0 ? 'positive' : change > 0 ? 'negative' : 'neutral'}`;
 
         // Calculate trend
         const trend = this.calculateWeightTrend(data);
@@ -404,9 +412,9 @@ class FastingTracker {
         if (Math.abs(slope) < 0.05) {
             return { text: 'Stable', class: 'neutral' };
         } else if (slope > 0) {
-            return { text: 'Increasing', class: 'positive' };
+            return { text: 'Increasing', class: 'negative' };  // Weight increasing = negative trend
         } else {
-            return { text: 'Decreasing', class: 'negative' };
+            return { text: 'Decreasing', class: 'positive' }; // Weight decreasing = positive trend
         }
     }
 
