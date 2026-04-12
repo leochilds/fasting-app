@@ -370,6 +370,14 @@ footer {
     .goal-inputs {
         justify-content: center;
     }
+
+    .circular-timer {
+        max-width: 280px;
+    }
+
+    .timer-container {
+        max-width: 320px;
+    }
 }
 
 /* Dark mode support */
@@ -407,17 +415,26 @@ input {
     display: flex;
     justify-content: center;
     margin: 1.5rem 0;
+    width: 100%;
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .circular-timer {
     position: relative;
     display: inline-block;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 240px;
 }
 
 .progress-ring {
     transform: rotate(-90deg);
-    width: 200px;
-    height: 200px;
+    width: 100%;
+    height: 100%;
+    max-width: 240px;
+    max-height: 240px;
 }
 
 .progress-ring-circle {
@@ -437,11 +454,13 @@ input {
     left: 50%;
     transform: translate(-50%, -50%);
     text-align: center;
+    width: 80%;
 }
 
 .timer-content .timer {
-    font-size: 2rem;
+    font-size: clamp(1.25rem, 4vw, 2.2rem);
     margin: 0;
+    line-height: 1.2;
 }
 
 .timer-toggle {
@@ -453,10 +472,11 @@ input {
     border: none;
     padding: 0.25rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.75rem;
+    font-size: clamp(0.6rem, 2vw, 0.8rem);
     color: #4a5568;
     cursor: pointer;
     transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .toggle-btn:hover {
@@ -882,6 +902,25 @@ input {
     transform: rotate(90deg);
 }
 
+/* Extra small screens */
+@media (max-width: 360px) {
+    .circular-timer {
+        max-width: 180px;
+    }
+
+    .timer-container {
+        max-width: 200px;
+        margin: 0.75rem auto;
+    }
+}
+
+/* Small mobile screens */
+@media (min-width: 361px) and (max-width: 480px) {
+    .circular-timer {
+        max-width: 200px;
+    }
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 480px) {
     .weight-inputs {
@@ -904,13 +943,12 @@ input {
         width: 100%;
     }
 
-    .timer-content .timer {
-        font-size: 1.5rem;
+    .circular-timer {
+        max-width: 200px;
     }
 
-    .progress-ring {
-        width: 150px;
-        height: 150px;
+    .timer-container {
+        margin: 1rem 0;
     }
 
     .quick-goals {
