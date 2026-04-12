@@ -108,7 +108,7 @@ Always include:
 ### 4. Code Review Process
 
 #### After Opening PR
-1. **Wait 5 minutes** for independent agent review
+1. **Wait 10 minutes** for independent agent review
 2. **Check for review comments**: `gh pr view --comments`
 3. **Assess comment validity**:
    - Valid: Address the feedback with code changes
