@@ -32,6 +32,7 @@ class FastingTracker {
         ];
 
         this.initializeElements();
+        this.renderMilestones();
         this.loadState();
         this.setupEventListeners();
         this.setupPWAPrompt();
@@ -590,6 +591,22 @@ class FastingTracker {
         }
     }
 
+    renderMilestones() {
+        this.elements.milestonesList.innerHTML = this.milestones.map(milestone => {
+            const classes = ['milestone-item'];
+            if (milestone.motivational) classes.push('motivational');
+            return `
+                <div class="${classes.join(' ')}" data-hours="${milestone.hours}">
+                    <div class="milestone-time">${milestone.hours} Hours</div>
+                    <div class="milestone-benefit">
+                        <strong>${milestone.title}</strong>
+                        <p>${milestone.description}</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
     updateMilestones() {
         const milestoneItems = document.querySelectorAll('.milestone-item');
         const elapsed = this.currentFast ? this.getCurrentElapsedTime() : 0;
@@ -856,6 +873,7 @@ class FastingTracker {
     }
 
     deleteFastRecord(index) {
+        if (!confirm('Are you sure you want to delete this fast record?')) return;
         try {
             let history = JSON.parse(localStorage.getItem('fastHistory')) || [];
             if (index >= 0 && index < history.length) {
@@ -871,6 +889,7 @@ class FastingTracker {
     }
 
     deleteWeightRecord(index) {
+        if (!confirm('Are you sure you want to delete this weight record?')) return;
         try {
             let weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
             if (index >= 0 && index < weightHistory.length) {
