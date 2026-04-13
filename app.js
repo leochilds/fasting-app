@@ -12,15 +12,22 @@ class FastingTracker {
         this.KG_TO_LBS = 2.20462;
         this.LBS_TO_KG = 1 / 2.20462;
 
-        // Fasting milestones with health benefits
+        // Fasting milestones with health benefits and motivational milestones
         this.milestones = [
+            { hours: 6, title: 'First Steps', description: 'You\'ve moved past the easy part — real progress starts now', icon: '👣', motivational: true },
             { hours: 12, title: 'Ketosis Begins', description: 'Your body starts producing ketones for energy', icon: '🔥' },
+            { hours: 15, title: 'Halfway Hero', description: 'If your goal is a day, you\'re past the halfway mark — keep pushing', icon: '🏃', motivational: true },
             { hours: 18, title: 'Fat Burning Mode', description: 'Increased fat oxidation and metabolic flexibility', icon: '⚡' },
             { hours: 24, title: 'Autophagy Activation', description: 'Cellular cleanup and regeneration processes begin', icon: '🔄' },
-            { hours: 36, title: 'Deep Ketosis', description: 'Enhanced mental clarity and stable energy levels', icon: '🧠' },
+            { hours: 30, title: 'Mental Fortitude', description: 'You\'ve pushed past a full day — your willpower is stronger than your cravings', icon: '🧠', motivational: true },
+            { hours: 36, title: 'Deep Ketosis', description: 'Enhanced mental clarity and stable energy levels', icon: '💡' },
+            { hours: 42, title: 'The Answer', description: '42 hours in — you\'re unlocking a deeper connection with your body', icon: '🌟', motivational: true },
             { hours: 48, title: 'Growth Hormone Boost', description: 'Significant increase in growth hormone production', icon: '💪' },
+            { hours: 60, title: 'Unstoppable', description: 'Most people can\'t imagine going this long — you\'re proving what\'s possible', icon: '🚀', motivational: true },
             { hours: 72, title: 'Immune System Reset', description: 'Stem cell regeneration and immune system renewal', icon: '🛡️' },
+            { hours: 84, title: 'Beyond Limits', description: 'You\'ve surpassed 3.5 days — few have the discipline to reach this point', icon: '🏔️', motivational: true },
             { hours: 96, title: 'Enhanced Autophagy', description: 'Peak cellular repair and regeneration', icon: '✨' },
+            { hours: 120, title: 'Five Day Champion', description: 'Five full days — you\'ve demonstrated extraordinary commitment to your health', icon: '🏆', motivational: true },
             { hours: 168, title: 'Complete System Reset', description: 'Maximum benefits of extended fasting achieved', icon: '👑' }
         ];
 
@@ -261,7 +268,7 @@ class FastingTracker {
             this.elements.weightGraphContainer.style.display = 'none';
         }
 
-        this.elements.weightHistory.innerHTML = weightHistory.slice(0, 10).map(record => {
+        this.elements.weightHistory.innerHTML = weightHistory.slice(0, 10).map((record, index) => {
             let displayWeight = record.weight;
 
             // Convert units if necessary
@@ -276,11 +283,22 @@ class FastingTracker {
             const date = new Date(record.date);
             return `
                 <div class="weight-entry">
-                    <div class="weight-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                    <div class="weight-value">${displayWeight} ${currentUnit}</div>
+                    <div class="weight-entry-content">
+                        <div class="weight-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                        <div class="weight-value">${displayWeight} ${currentUnit}</div>
+                    </div>
+                    <button class="delete-btn" data-type="weight" data-index="${index}" title="Delete this weight record">×</button>
                 </div>
             `;
         }).join('');
+
+        // Attach delete handlers
+        this.elements.weightHistory.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.deleteWeightRecord(parseInt(btn.dataset.index));
+            });
+        });
     }
 
     updateWeightGraph(weightHistory, currentUnit) {
@@ -837,6 +855,36 @@ class FastingTracker {
         localStorage.setItem('fastHistory', JSON.stringify(history));
     }
 
+    deleteFastRecord(index) {
+        try {
+            let history = JSON.parse(localStorage.getItem('fastHistory')) || [];
+            if (index >= 0 && index < history.length) {
+                history.splice(index, 1);
+                localStorage.setItem('fastHistory', JSON.stringify(history));
+                this.displayHistory();
+                this.showToast('Fast record deleted', 'info');
+            }
+        } catch (error) {
+            console.error('Error deleting fast record:', error);
+            this.showToast('Error deleting record', 'error');
+        }
+    }
+
+    deleteWeightRecord(index) {
+        try {
+            let weightHistory = JSON.parse(localStorage.getItem('weightHistory')) || [];
+            if (index >= 0 && index < weightHistory.length) {
+                weightHistory.splice(index, 1);
+                localStorage.setItem('weightHistory', JSON.stringify(weightHistory));
+                this.loadWeightHistory();
+                this.showToast('Weight record deleted', 'info');
+            }
+        } catch (error) {
+            console.error('Error deleting weight record:', error);
+            this.showToast('Error deleting record', 'error');
+        }
+    }
+
     displayHistory() {
         let history = [];
         try {
@@ -850,7 +898,7 @@ class FastingTracker {
             return;
         }
 
-        this.elements.historyList.innerHTML = history.map(fast => {
+        this.elements.historyList.innerHTML = history.map((fast, index) => {
             const date = new Date(fast.startTime);
             const duration = this.formatTime(fast.duration);
             const goalHours = fast.goalHours || 24;
@@ -859,11 +907,22 @@ class FastingTracker {
 
             return `
                 <div class="history-item ${goalMet ? 'goal-met' : ''}">
-                    <div class="history-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                    <div class="history-duration">${duration} (${achievedHours}h / ${goalHours}h goal) ${goalMet ? '✅' : ''}</div>
+                    <div class="history-item-content">
+                        <div class="history-date">${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                        <div class="history-duration">${duration} (${achievedHours}h / ${goalHours}h goal) ${goalMet ? '✅' : ''}</div>
+                    </div>
+                    <button class="delete-btn" data-type="fast" data-index="${index}" title="Delete this fast record">×</button>
                 </div>
             `;
         }).join('');
+
+        // Attach delete handlers
+        this.elements.historyList.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.deleteFastRecord(parseInt(btn.dataset.index));
+            });
+        });
     }
 
     // PWA methods remain the same
