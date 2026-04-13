@@ -224,11 +224,19 @@ header h1 {
 }
 
 .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 1rem;
     border-left: 4px solid #10b981;
     background: #f0fdf4;
     margin-bottom: 0.75rem;
     border-radius: 0.5rem;
+}
+
+.history-item-content {
+    flex: 1;
+    min-width: 0;
 }
 
 .history-date {
@@ -248,6 +256,30 @@ header h1 {
     color: #9ca3af;
     font-style: italic;
     padding: 2rem 0;
+}
+
+/* Delete Button */
+.delete-btn {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    line-height: 1;
+    margin-left: 0.5rem;
+}
+
+.delete-btn:hover {
+    color: #ef4444;
+    background: #fef2f2;
+}
+
+.delete-btn:active {
+    transform: scale(0.9);
 }
 
 /* Tips Section */
@@ -742,6 +774,14 @@ input {
     border-radius: 0.5rem;
 }
 
+.weight-entry-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
 .weight-date {
     font-size: 0.875rem;
     color: #6c757d;
@@ -965,6 +1005,42 @@ input {
 
 .milestone-item.current .milestone-benefit strong {
     color: #1d4ed8;
+}
+
+/* Motivational Milestones */
+.milestone-item.motivational {
+    border-left-color: #f59e0b;
+    background: #fffbeb;
+}
+
+.milestone-item.motivational .milestone-time {
+    color: #b45309;
+}
+
+.milestone-item.motivational .milestone-benefit strong {
+    color: #92400e;
+}
+
+.milestone-item.motivational .milestone-benefit p {
+    font-style: italic;
+}
+
+.milestone-item.motivational.reached {
+    background: #fef3c7;
+    border-left-color: #d97706;
+}
+
+.milestone-item.motivational.reached .milestone-time {
+    color: #78350f;
+}
+
+.milestone-item.motivational.reached .milestone-benefit strong {
+    color: #78350f;
+}
+
+.milestone-item.motivational.current {
+    background: #fef9c3;
+    border-left-color: #eab308;
 }
 
 /* Motivation Section */
